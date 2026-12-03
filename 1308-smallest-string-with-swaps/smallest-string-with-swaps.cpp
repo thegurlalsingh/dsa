@@ -1,33 +1,38 @@
-class DisjointSet {
 
+class DisjointSet {
 public:
-    vector<int> rank, parent;
+    vector<int> parent;
+    vector<int> rankValue;
+
     DisjointSet(int n) {
-        rank.resize(n + 1, 0);
         parent.resize(n + 1);
+        rankValue.assign(n + 1, 0);
+
         for (int i = 0; i <= n; i++) {
             parent[i] = i;
         }
     }
 
-    int findUPar(int node) {
-        if (node == parent[node])
-            return node;
-        return parent[node] = findUPar(parent[node]);
+    int findParent(int node) {
+        if (parent[node] == node) return node;
+
+        return parent[node] = findParent(parent[node]);
     }
 
     void unionByRank(int u, int v) {
-        int ulp_u = findUPar(u);
-        int ulp_v = findUPar(v);
-        if (ulp_u == ulp_v)
-            return;
-        if (rank[ulp_u] < rank[ulp_v]) {
-            parent[ulp_u] = ulp_v;
-        } else if (rank[ulp_v] < rank[ulp_u]) {
-            parent[ulp_v] = ulp_u;
-        } else {
-            parent[ulp_v] = ulp_u;
-            rank[ulp_u]++;
+        int rootU = findParent(u);
+        int rootV = findParent(v);
+
+        if (rootU == rootV) return;
+
+        if (rankValue[rootU] < rankValue[rootV]) {
+            swap(rootU, rootV);
+        }
+
+        parent[rootV] = rootU;
+
+        if (rankValue[rootU] == rankValue[rootV]) {
+            rankValue[rootU]++;
         }
     }
 };
@@ -35,29 +40,35 @@ public:
 class Solution {
 public:
     string smallestStringWithSwaps(string s, vector<vector<int>>& pairs) {
-        int n = s.size();
-        DisjointSet ds(n);
-        for(auto &p : pairs) {
-            ds.unionByRank(p[0], p[1]);
+
+        DisjointSet dsu(s.size());
+
+        for (auto& p : pairs) {
+            dsu.unionByRank(p[0], p[1]);
         }
-        unordered_map<int, vector<int>> comp;
-        for(int i = 0; i < n; i++) {
-            comp[ds.findUPar(i)].push_back(i);
+
+        map<int, vector<int>> mp;
+
+        for (int i = 0; i < s.size(); i++) {
+            int root = dsu.findParent(i);
+            mp[root].push_back(i);
         }
-        string ans = s;
-        for(auto &it : comp) {
-            vector<int>& idx = it.second;
-            string chars = "";
-            for(int i : idx) {
-                chars += s[i];
+
+        for (auto& [key, indices] : mp) {
+
+            vector<char> chars;
+
+            for (int idx : indices) {
+                chars.push_back(s[idx]);
             }
-            sort(idx.begin(), idx.end());
+
             sort(chars.begin(), chars.end());
-            for(int k = 0; k < idx.size(); k++) {
-                ans[idx[k]] = chars[k];
+
+            for (int i = 0; i < indices.size(); i++) {
+                s[indices[i]] = chars[i];
             }
         }
 
-        return ans;
+        return s;
     }
 };
